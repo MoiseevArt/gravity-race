@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gravity Race</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-neon: #00d4ff;
+            --secondary-neon: #8338ec;
+            --accent-neon: #ff5d8f;
+            --bg-dark: rgba(10, 10, 25, 0.8);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --text-white: #ffffff;
+            --text-dim: #b0b0b0;
+        }
+
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #050510; 
+            font-family: 'Montserrat', sans-serif; 
+            color: var(--text-white);
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.05) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.5;
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            z-index: 1100; /* Ensure UI is above the canvas and body::after */
+        }
+
+        .hud-panel {
+            background: var(--bg-dark);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 15px 25px;
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            pointer-events: none;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .panel-icon {
+            width: 24px;
+            height: 24px;
+            fill: var(--primary-neon);
+            filter: drop-shadow(0 0 5px var(--primary-neon));
+        }
+
+        .panel-label {
+            font-size: 10px;
+            color: var(--text-dim);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+
+        .panel-value {
+            font-size: 28px;
+            color: var(--text-white);
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+            50% { text-shadow: 0 0 20px var(--primary-neon); }
+            100% { text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        }
+
+        #distance-panel {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            border-left: 4px solid var(--primary-neon);
+        }
+
+        #status-panel {
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            border-right: 4px solid var(--primary-neon);
+        }
+
+        #controls-panel {
+            position: absolute;
+            bottom: 40px;
+            left: 40px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+            background: rgba(0,0,0,0.4);
+        }
+
+        .control-key {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-weight: 900;
+            color: var(--primary-neon);
+            box-shadow: 0 0 10px rgba(0, 242, 255, 0.2);
+        }
+
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            pointer-events: auto;
+            background: radial-gradient(circle at center, rgba(10, 10, 25, 0.4) 0%, rgba(5, 5, 15, 0.9) 100%);
+            backdrop-filter: blur(4px);
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 60px 80px;
+            border-radius: 40px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            max-width: 600px;
+        }
+
+        #splash-screen h1 {
+            font-size: 82px;
+            margin: 0;
+            background: linear-gradient(to bottom, #fff 20%, var(--primary-neon) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -2px;
+            font-weight: 900;
+            font-style: italic;
+            text-transform: uppercase;
+            filter: drop-shadow(0 0 15px var(--primary-neon));
+        }
+
+        #splash-screen p {
+            font-size: 18px;
+            color: var(--text-dim);
+            margin: 20px 0 40px 0;
+            letter-spacing: 1px;
+        }
+
+        button {
+            padding: 20px 60px;
+            font-size: 24px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            cursor: pointer;
+            border: none;
+            border-radius: 20px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary-neon), var(--secondary-neon));
+            color: white;
+            box-shadow: 0 10px 30px rgba(0, 242, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.1) translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 242, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, var(--accent-neon), #ff0055);
+            color: white;
+            box-shadow: 0 10px 30px rgba(255, 0, 212, 0.3);
+        }
+
+        .btn-secondary:hover {
+            transform: scale(1.1) translateY(-5px);
+            box-shadow: 0 20px 40px rgba(255, 0, 212, 0.5);
+        }
+
+        #splash-screen {
+            background: radial-gradient(circle at center, rgba(10, 10, 25, 0.2) 0%, rgba(5, 5, 15, 0.6) 100%);
+            backdrop-filter: none;
+        }
+
+        #game-over {
+            display: none;
+        }
+
+        #game-over h1 {
+            font-size: 64px;
+            color: var(--accent-neon);
+            text-shadow: 0 0 20px rgba(255, 0, 212, 0.5);
+        }
+
+        .final-score-val {
+            font-size: 82px;
+            color: #fff;
+            font-weight: 900;
+            margin: 20px 0;
+        }
+
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 80px;
+            height: 80px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.3s ease;
+            z-index: 1200;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary-neon);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .nav-btn svg {
+            width: 40px;
+            height: 40px;
+            fill: var(--primary-neon);
+            filter: drop-shadow(0 0 5px var(--primary-neon));
+        }
+
+        #prev-car-btn { left: 40px; }
+        #next-car-btn { right: 40px; }
+
+        #loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            pointer-events: auto;
+            background: #050510;
+            z-index: 3000;
+            transition: opacity 1s ease;
+        }
+
+        .loading-text {
+            font-size: 48px;
+            font-weight: 900;
+            color: var(--primary-neon);
+            text-shadow: 0 0 20px var(--primary-neon);
+            letter-spacing: 10px;
+            text-transform: uppercase;
+            animation: loadingPulse 2s infinite;
+        }
+
+        @keyframes loadingPulse {
+            0% { opacity: 0.5; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0.5; transform: scale(0.95); }
+        }
+    </style>
+</head>
+<body>
+    <div id="ui-container">
+        <!-- System Boot Screen for Autoplay Workaround -->
+        <div id="boot-screen" class="screen-overlay" style="z-index: 9999; background: #050510; transition: opacity 0.5s ease;">
+            <div class="glass-card" style="cursor: pointer; background: rgba(0, 0, 0, 0.5); padding: 40px 80px; box-shadow: 0 0 40px rgba(0, 212, 255, 0.2);">
+                <h1 style="font-size: 48px; letter-spacing: 5px;">GRAVITY RACE</h1>
+                <p style="color: var(--primary-neon); margin-top: 20px; font-weight: 900; letter-spacing: 8px; font-size: 20px; animation: loadingPulse 2s infinite;">CLICK TO INITIALIZE</p>
+            </div>
+        </div>
+
+        <div id="loading-overlay">
+            <div class="loading-text">Loading...</div>
+        </div>
+        
+        <div id="distance-panel" class="hud-panel" style="display: none;">
+            <svg class="panel-icon" viewBox="0 0 24 24">
+                <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+            </svg>
+            <div class="panel-content">
+                <div class="panel-label">Distance</div>
+                <div id="distance-val" class="panel-value">0m</div>
+            </div>
+        </div>
+
+        <div id="status-panel" class="hud-panel" style="display: none;">
+            <svg class="panel-icon" viewBox="0 0 24 24">
+                <path d="M7 2v11h3v9l7-12h-4l4-8z"/>
+            </svg>
+            <div class="panel-content">
+                <div class="panel-label">Status</div>
+                <div id="status-val" class="panel-value">RACING</div>
+            </div>
+        </div>
+
+        <div id="controls-panel" class="hud-panel" style="display: none;">
+            <div class="control-row">
+                <span class="control-key">A</span> <span class="control-key">D</span> <span style="margin-left: 10px">LANES</span>
+            </div>
+            <div class="control-row">
+                <span class="control-key">W</span> <span class="control-key">S</span> <span style="margin-left: 10px">GRAVITY</span>
+            </div>
+        </div>
+        
+        <div id="splash-screen" class="screen-overlay">
+            <div class="glass-card">
+                <h1>GRAVITY RACE</h1>
+                <p>DEFY PHYSICS. SURVIVE THE TUNNEL.</p>
+                <div style="display: flex; gap: 20px; justify-content: center; margin-top: 20px;">
+                    <button id="start-btn" class="btn-primary">Launch</button>
+                    <button id="garage-btn" class="btn-secondary">Garage</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="garage-screen" class="screen-overlay" style="display: none; background: transparent; backdrop-filter: none; justify-content: flex-end; padding-bottom: 50px;">
+            <button id="prev-car-btn" class="nav-btn">
+                <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+            </button>
+            <button id="next-car-btn" class="nav-btn">
+                <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+            </button>
+            <div class="glass-card" style="padding: 30px; text-align: center; margin-bottom: 20px; pointer-events: auto;">
+                <h2 style="margin-top: 0; color: var(--primary-neon); text-transform: uppercase; font-style: italic;">Select Vehicle</h2>
+                <p style="color: var(--text-dim); margin-bottom: 20px;">Drag to rotate • Click to select</p>
+                <button id="back-to-menu-btn" class="btn-primary" style="font-size: 18px; padding: 15px 40px;">Accept</button>
+            </div>
+        </div>
+
+        <div id="game-over" class="screen-overlay">
+            <div class="glass-card">
+                <h1>CRASHED</h1>
+                <p>MISSION DISTANCE:</p>
+                <div id="final-score" class="final-score-val">0m</div>
+                <button id="restart-btn" class="btn-secondary">Reboot</button>
+            </div>
+        </div>
+
+        <div id="countdown-container" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; display: none;">
+            <div id="countdown-text" style="font-size: 180px; font-weight: 900; color: var(--primary-neon); text-shadow: 0 0 30px var(--primary-neon); font-style: italic; animation: countdownPulse 1s infinite;">5</div>
+        </div>
+    </div>
+    <style>
+        @keyframes countdownPulse {
+            0% { transform: scale(1.2); opacity: 0; }
+            20% { transform: scale(1); opacity: 1; }
+            80% { transform: scale(0.9); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0; }
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module" src="./src/main.js"></script>
+</body>
+</html>
